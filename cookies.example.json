@@ -1,0 +1,8 @@
+[
+    {
+        "name": "<secret>-auth-token",
+        "value": "",
+        "domain": "www.remoterocketship.com",
+        "path": "/"
+    }
+]
