@@ -15,9 +15,9 @@ async def wrap_with_semaphore(semaphore, fn, args):
     async with semaphore:
         return await fn(*args)
 
-async def crawl_job_list(list_urls, browser_config, semaphore_limit):
+async def crawl_job_list(rrc):
 
-    async def crawl(url, browser_config):
+    async def crawl(url):
         js_commands = [
             "(() => {if (!window.location.href.includes('page=1')) { [...document.querySelectorAll('button')].filter(a => a.innerText.includes('→')).pop().click() }} )() ",
             "(() => {if (!window.location.href.includes('page=1')) { [...document.querySelectorAll('button')].filter(a => a.innerText.includes('←')).pop().click() }} )() ",
@@ -30,7 +30,7 @@ async def crawl_job_list(list_urls, browser_config, semaphore_limit):
                                       scan_full_page=True,
                                       wait_for="css:html.ready4crawl")
 
-        async with AsyncWebCrawler(config=browser_config) as crawler:
+        async with AsyncWebCrawler(config=rrc._browser_config) as crawler:
             result = await crawler.arun(
                 url=url,
                 config=run_config
@@ -42,8 +42,8 @@ async def crawl_job_list(list_urls, browser_config, semaphore_limit):
                 "html": result.html
             }
 
-    semaphore = asyncio.Semaphore(semaphore_limit)
-    tasks = [wrap_with_semaphore(semaphore, crawl, (url, browser_config)) for url in list_urls]
+    semaphore = asyncio.Semaphore(rrc.semaphore_limit)
+    tasks = [wrap_with_semaphore(semaphore, crawl, (url,)) for url in rrc.urls]
     return await asyncio.gather(*tasks)
 
 def extract_links(result):
@@ -52,9 +52,9 @@ def extract_links(result):
                             list(accumulate([[link['href'] for link in page['links']['internal']]
                                             for page in result])).pop())))
 
-async def crawl_job_links(job_links, browser_config, semaphore_limit, rrc):
+async def crawl_job_links(rrc):
 
-    async def crawl(url, browser_config):
+    async def crawl(url):
         run_config = CrawlerRunConfig(delay_before_return_html=3,
                                       wait_for="css:.bg-primary.flex.flex-col.px-4.py-4.items-start",
                                       css_selector="div.bg-primary.flex.flex-col.px-4.py-4.items-start")
@@ -82,22 +82,23 @@ async def crawl_job_links(job_links, browser_config, semaphore_limit, rrc):
             except Exception as e:
                 return {"error": e}
 
-        async with AsyncWebCrawler(config=browser_config) as crawler:
+        async with AsyncWebCrawler(config=rrc._browser_config) as crawler:
             result = await crawler.arun(
                 url=url,
                 config=run_config
             )
             try:
                 job = parse(result)
-                if rrc.save_job_list:
-                    outfile = f'{rrc.DEFAULT_OUTFILE_PREFIX}.job-metadata.json'
-                    with open(outfile, 'a') as json_file:
-                        json_file.write(f'{job.model_dump_json()}\n')
-                return {
+                log_data = {
                     "url": url,
                     "markdown": result.markdown,
                     "json": job.model_dump(mode='json')
                 }
+                if rrc.job_data == None:
+                    rrc.job_data = []
+                rrc.job_data.append(log_data)
+                rrc._write_output()
+                return log_data
             except Exception as e:
                 print(f'Error parsing with LLM: {e}')
                 return {
@@ -106,6 +107,6 @@ async def crawl_job_links(job_links, browser_config, semaphore_limit, rrc):
                     "json": e
                 }
 
-    semaphore = asyncio.Semaphore(semaphore_limit)
-    tasks = [wrap_with_semaphore(semaphore, crawl, (url, browser_config)) for url in job_links]
+    semaphore = asyncio.Semaphore(rrc.semaphore_limit)
+    tasks = [wrap_with_semaphore(semaphore, crawl, (url,)) for url in rrc.job_links]
     return sorted(await asyncio.gather(*tasks), key=lambda job: job['json']['posted_iso'], reverse=True)

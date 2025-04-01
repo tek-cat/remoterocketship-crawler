@@ -23,18 +23,17 @@ class RRC():
     """remoterocketship-crawler"""
 
     DEFAULT_URL = 'https://www.remoterocketship.com/?page=1&sort=DateAdded'
-    DEFAULT_OUTFILE_PREFIX = f'rrc-crawl.{NOW}'
     DEFAULT_PAGES=1
     DEFAULT_SAVE_JOB_LIST_METADATA=True
     DEFAULT_SAVE_JOB_METADATA=True
     DEFAULT_SEMAPHORE_LIMIT=10
 
+    OUTFILE = f'rrc-crawl.{NOW}.json'
+
     def __init__(self,
                  url=env_or('DEFAULT_URL', DEFAULT_URL),
                  pages=env_or('DEFAULT_PAGES', DEFAULT_PAGES),
-                 from_job_list=None,
-                 save_job_list=env_or('DEFAULT_SAVE_JOB_LIST_METADATA', DEFAULT_SAVE_JOB_LIST_METADATA),
-                 save_job_metadata=env_or('DEFAULT_SAVE_JOB_METADATA', DEFAULT_SAVE_JOB_METADATA),
+                 resume_from=None,
                  semaphore_limit=env_or('SEMAPHORE_LIMIT', DEFAULT_SEMAPHORE_LIMIT)):
 
         def remove_page_from_url(url):
@@ -44,12 +43,16 @@ class RRC():
         def set_page_on_url(url, page_number):
             return f"{remove_page_from_url(url)}&page={page_number}"
 
-        self.urls = list(map(lambda page_number: set_page_on_url(url, page_number), range(1, pages + 1, 1)))
-        self.save_job_list = save_job_list
-        self.save_job_metadata = save_job_metadata
-        self.from_job_list = from_job_list
+        self.url = remove_page_from_url(url)
         self.pages = pages
+        self.urls = list(map(lambda page_number: set_page_on_url(self.url, page_number), range(1, self.pages + 1, 1)))
+        self.resume_from = resume_from
         self.semaphore_limit = semaphore_limit
+
+        self.from_data = None
+        self.job_links = None
+        self.job_list = None
+        self.job_data = None
 
         try:
             self._cookies = json.loads(open('cookies.json').read())
@@ -62,13 +65,13 @@ class RRC():
     def _gen_config(self):
         return {
             "config": {
+                "now": NOW,
+                "resume_from": self.resume_from,
+                "url": self.url,
                 "pages": self.pages,
                 "urls": self.urls,
                 "cookies": self._cookies,
-                "save_job_list": self.save_job_list,
-                "save_job_metadata": self.save_job_metadata,
-                "from_job_list": self.from_job_list,
-                "now": NOW
+                "dotenv": DOTENV
             }
         }
 
@@ -80,52 +83,45 @@ class RRC():
         """Display .env key value pairs and exit"""
         print(json.dumps(DOTENV, indent=2))
 
+    def _gen_output(self):
+        return {
+            "config": self._gen_config()['config'],
+            "job_links": self.job_links,
+            "job_list": self.job_list,
+            "job_data": self.job_data
+        }
+
+    def _write_output(self):
+        with open(self.OUTFILE, 'w') as json_file:
+            json.dump(self._gen_output(), json_file, indent=4)
+            print(f'Wrote data to outfile: {self.OUTFILE}')
+
     async def crawl(self):
 
         self.config()
-        self.dotenv()
 
-        if self.from_job_list is None:
+        if self.resume_from is None:
 
-            job_list = await jobs.crawl_job_list(self.urls, self._browser_config, self.semaphore_limit)
-            job_links = jobs.extract_links(job_list)
-            print(f'Found {len(job_links)} job links')
-
-            if self.save_job_list:
-                outfile = f'{self.DEFAULT_OUTFILE_PREFIX}.job-list-metadata.json'
-                with open(outfile, 'w') as json_file:
-                    data = {
-                        "config": self._gen_config()['config'],
-                        "dotenv": DOTENV,
-                        "job_links": job_links,
-                        "data": job_list
-                    }
-                    json.dump(data, json_file, indent=4)
-                    print(f'Wrote job list to outfile: {outfile}')
+            self.job_list = await jobs.crawl_job_list(self)
+            self.job_links = jobs.extract_links(self.job_list)
+            print(f'Found {len(self.job_links)} job links')
+            self._write_output()
 
         else:
             try:
-                print(f'Crawling jobs from link file: {self.from_job_list}')
-                job_links = json.loads(open(self.from_job_list).read())['job_links']
-                print(f'Found {len(job_links)} job links')
+                print(f'Resuming crawl from: {self.resume_from}')
+                self.from_data = json.loads(open(self.resume_from).read())
+                self.job_links = self.from_data['job_links']
+                self.job_list = self.from_data['job_list']
+                print(f'Found {len(self.job_links)} job links')
 
             except Exception as e:
                 print(f'Error loading job list metadata: {e}')
                 exit(-1)
 
+        self.job_data = await jobs.crawl_job_links(self)
 
-        job_data = await jobs.crawl_job_links(job_links, self._browser_config, self.semaphore_limit, self)
-
-        if self.save_job_metadata:
-            outfile = f'{self.DEFAULT_OUTFILE_PREFIX}.job-metadata.json'
-            with open(outfile, 'w') as json_file:
-                data = {
-                    "config": self._gen_config()['config'],
-                    "dotenv": DOTENV,
-                    "data": job_data
-                }
-                json.dump(data, json_file, indent=4)
-                print(f'Wrote job metadata to outfile: {outfile}')
+        self._write_output()
 
 if __name__ == '__main__':
     fire.Fire(RRC)
