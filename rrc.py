@@ -88,7 +88,8 @@ class RRC():
             "config": self._gen_config()['config'],
             "job_links": self.job_links,
             "job_list": self.job_list,
-            "job_data": self.job_data
+            "job_data": (list(sorted(self.job_data, key=lambda job: job['json']['posted_iso'], reverse=True))
+                         if self.job_data is not None and len(self.job_data) > 1 else None)
         }
 
     def _write_output(self):

@@ -65,47 +65,36 @@ async def crawl_job_links(rrc):
                 base_url=DOTENV['LLM_BASE_URL'],
                 api_key=DOTENV['LLM_API_KEY']
             ))
-            try:
-                return ai_client.chat.completions.create(
-                    model=DOTENV['LLM_MODEL'],
-                    messages=[
-                        {
-                            "role": "user",
-                            "content": f"""
-                            Extract: Job listing data
-                            {result.markdown}
-                            """,
-                        },
-                    ],
-                    response_model=Job,
-                )
-            except Exception as e:
-                return {"error": e}
+            return ai_client.chat.completions.create(
+                model=DOTENV['LLM_MODEL'],
+                messages=[
+                    {
+                        "role": "user",
+                        "content": f"""
+                        Extract: Job listing data
+                        {result.markdown}
+                        """,
+                    },
+                ],
+                response_model=Job,
+            )
 
         async with AsyncWebCrawler(config=rrc._browser_config) as crawler:
             result = await crawler.arun(
                 url=url,
                 config=run_config
             )
-            try:
-                job = parse(result)
-                log_data = {
-                    "url": url,
-                    "markdown": result.markdown,
-                    "json": job.model_dump(mode='json')
-                }
-                if rrc.job_data == None:
-                    rrc.job_data = []
+            job = parse(result)
+            log_data = {
+                "url": url,
+                "markdown": result.markdown,
+                "json": job.model_dump(mode='json')
+            }
+            if rrc.job_data == None:
+                rrc.job_data = []
                 rrc.job_data.append(log_data)
                 rrc._write_output()
                 return log_data
-            except Exception as e:
-                print(f'Error parsing with LLM: {e}')
-                return {
-                    "url": url,
-                    "markdown": result.markdown,
-                    "json": e
-                }
 
     semaphore = asyncio.Semaphore(rrc.semaphore_limit)
     tasks = [wrap_with_semaphore(semaphore, crawl, (url,)) for url in rrc.job_links]

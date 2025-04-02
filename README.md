@@ -1,43 +1,48 @@
-# RemoteRocketship Crawler (RRC)
+# remoterocketship-crawler
 
-A high-performance, asynchronous web crawler for extracting job listings from [RemoteRocketship.com](https://www.remoterocketship.com).
+A high-performance, asynchronous web crawler for extracting job listings from [remoterocketship.com](https://www.remoterocketship.com)
 
-## Features
+### Features
 
 - 🚀 **Asynchronous crawling** using Crawl4AI
 - 🤖 **AI-powered parsing** with OpenAI/instructor
 
-## Installation
+### Installation
 
-1. Clone the repository:
+#### 1. Clone repository and install dependencies
    ```bash
+   # 1. Clone the repository:
    git clone https://github.com/yourusername/remoterocketship-crawler.git
    cd remoterocketship-crawler
-   ```
 
-2. Install dependencies:
-   ```bash
+   # 2. Setup virtual environment
+   python -m venv venv
+
+   # 3. Install dependencies
    pip install -r requirements.txt
+   crawl4ai-setup
+   crawl4ai-doctor
    ```
 
-3. Set up environment variables:
+#### 2. Set up environment variables:
+   Copy example config to `.env`
    ```bash
    cp .env.example .env
    ```
-   Edit `.env` with your configuration:
+   Edit `.env` as follows:
    ```ini
    # Required
-   LLM_API_KEY=your_openai_api_key
-   LLM_BASE_URL=https://api.openai.com/v1
-   LLM_MODEL=gpt-4-turbo
+   LLM_API_KEY=<openai_api_key>
+   LLM_BASE_URL=<openai_base_url>
+   LLM_MODEL=<openai_model>
 
    # Optional
    DEFAULT_URL="https://remoterocketship.com"
-   DEFAULT_PAGES=3
+   DEFAULT_PAGES=1
    SEMAPHORE_LIMIT=5
    ```
 
-4. Set up cookies file:
+#### 3. Set up cookies file:
    ```bash
    cp cookies.example.json cookies.json
    ```
@@ -55,47 +60,33 @@ A high-performance, asynchronous web crawler for extracting job listings from [R
 
 ## Usage
 
-### Basic Crawling
 ```bash
+# Basic Crawling
 python rrc.py crawl
-```
 
-### Advanced Options
-```bash
+# Advanced Options
 python rrc.py crawl \
   --url "https://www.remoterocketship.com/?page=1&sort=DateAdded" \
   --pages 5 \
   --semaphore_limit 10 \
-  --save_job_list_metadata true \
-  --save_job_metadata true
-```
 
-### Using Existing Job List
-```bash
-python rrc.py crawl --from-job-list="rrc-crawl.2024-03-30T12:00:00.job-list-metadata.json"
-```
+# Using Existing Job List
+python rrc.py crawl --resume-from="rrc-crawl.2024-03-30T12:00:00.json"
 
-### View Configuration
-```bash
+# View Configuration
 python rrc.py config
-```
 
-### View Environment Variables
-```bash
+# View Environment Variables
 python rrc.py dotenv
 ```
 
 ## Output Files
 
-The crawler generates two types of output files:
-
-1. **Job List Metadata** (`rrc-crawl.{timestamp}.job-list-metadata.json`):
-   - Contains raw crawled data from listing pages
-   - Includes all discovered job links
-
-2. **Job Metadata** (`rrc-crawl.{timestamp}.job-metadata.json`):
-   - Contains raw crawled data from and job pages
-   - Includes structured job data parsed by LLM
+#### **`rrc-crawl.{timestamp}.json`**
+- Contains raw crawled data from listing pages
+- Includes all discovered job links
+- Contains raw crawled data from job pages
+- Includes json data parsed by LLM
 
 ## Project Structure
 ```
