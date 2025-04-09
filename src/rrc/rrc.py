@@ -4,7 +4,7 @@ import json
 import re
 import fire
 import instructor
-import jobs
+from rrc import jobs
 from datetime import datetime
 from dotenv import dotenv_values
 from crawl4ai.async_configs import BrowserConfig
@@ -124,5 +124,8 @@ class RRC():
 
         self._write_output()
 
-if __name__ == '__main__':
+def main():
     fire.Fire(RRC)
+
+if __name__ == '__main__':
+    main()

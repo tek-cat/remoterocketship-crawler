@@ -22,6 +22,9 @@ A high-performance, asynchronous web crawler for extracting job listings from [r
    pip install -r requirements.txt
    crawl4ai-setup
    crawl4ai-doctor
+
+   # 4. Install rrc package
+   pip install .
    ```
 
 #### 2. Set up environment variables:
@@ -62,22 +65,22 @@ A high-performance, asynchronous web crawler for extracting job listings from [r
 
 ```bash
 # Basic Crawling
-python rrc.py crawl
+rrc crawl
 
 # Advanced Options
-python rrc.py crawl \
+rrc crawl \
   --url "https://www.remoterocketship.com/?page=1&sort=DateAdded" \
   --pages 5 \
   --semaphore_limit 10 \
 
 # Using Existing Job List
-python rrc.py crawl --resume-from="rrc-crawl.2024-03-30T12:00:00.json"
+rrc crawl --resume-from="rrc-crawl.2024-03-30T12:00:00.json"
 
 # View Configuration
-python rrc.py config
+rrc config
 
 # View Environment Variables
-python rrc.py dotenv
+rrc dotenv
 ```
 
 ## Output Files
@@ -91,11 +94,14 @@ python rrc.py dotenv
 ## Project Structure
 ```
 remoterocketship-crawler/
-├── rrc.py                # Main CLI interface
-├── jobs.py               # Crawling and parsing logic
-├── schema.py             # Data models
-├── date.py               # Date parsing utilities
-├── requirements.txt      # Dependencies
-├── cookies.example.json  # Cookies template
-└── .env.example          # Environment template
+├── src/
+│   └── rrc/
+│       ├── rrc.py                # Main CLI interface
+│       ├── jobs.py               # Crawling and parsing logic
+│       ├── schema.py             # Data models
+│       ├── date.py               # Date parsing utilities
+├── requirements.txt              # Dependencies
+├── setup.py                      # Setup script for packaging
+├── cookies.example.json          # Cookies template
+└── .env.example                  # Environment template
 ```

@@ -5,7 +5,7 @@ from openai import OpenAI
 import asyncio
 import instructor
 from dotenv import dotenv_values
-from schema import Job
+from rrc.schema import Job
 from itertools import accumulate
 import re
 

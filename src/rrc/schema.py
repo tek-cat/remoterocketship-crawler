@@ -1,7 +1,7 @@
 from typing import List, Optional
 from pydantic import BaseModel, HttpUrl
 from datetime import datetime
-import date
+import rrc.date
 
 class Company(BaseModel):
     name: str
