@@ -12,7 +12,7 @@ A high-performance, asynchronous web crawler for extracting job listings from [r
 #### 1. Clone repository and install dependencies
    ```bash
    # 1. Clone the repository:
-   git clone https://github.com/yourusername/remoterocketship-crawler.git
+   git clone https://gitlab.com/tek.cat/remoterocketship-crawler.git
    cd remoterocketship-crawler
 
    # 2. Setup virtual environment
